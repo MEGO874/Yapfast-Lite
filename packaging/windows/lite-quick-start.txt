@@ -1,0 +1,63 @@
+﻿Yapfast Lite 0.5.1 • Windows x64
+
+Быстрый старт
+
+Откройте «Пуск» → Yapfast Lite. Для знакомства без учётной записи
+выберите «Открыть демо». В режиме демо показаны вымышленные чаты.
+
+Yapfast Lite — неофициальный клиент. Использование стороннего клиента
+может привести к блокировке аккаунта Discord. Если решили войти, нажмите
+«Показать код» и подтвердите собственный запрос в приложении Discord.
+Не передавайте другим людям данные входа и QR-коды.
+
+Звонки и уведомления
+
+Устройства ввода и вывода можно выбрать в разделе «Голос и видео».
+Правый щелчок по значку в трее → «Проверить уведомления».
+Чтобы полностью закрыть программу, выберите «Выйти» в меню трея.
+
+Удаление
+
+Закройте программу через трей и удалите её в разделе «Приложения»
+параметров Windows. Удаление сохраняет профиль и данные входа.
+Если компьютером будут пользоваться другие люди, перед удалением
+выйдите из аккаунта в настройках клиента.
+
+Для справки в папке docs лежат инструкции к переносной версии.
+
+────────────────────────────────────────────────────────
+
+Quick start
+
+Open Yapfast Lite from the Start menu. Select “Explore local preview”
+to see fictional conversations without an account.
+
+This is an unofficial app. Using a third-party client can put your
+Discord account at risk of suspension. If you choose to sign in, select
+“Show the code” and approve your own request in the Discord app.
+Never share your login details or QR code with anyone.
+
+Calls and notifications
+
+Select your audio devices under Voice & Video. Right-click the tray
+icon and choose “Test notification” to check your Windows settings.
+To exit the application completely, choose “Quit” from the tray.
+
+Uninstall
+
+Quit from the tray and use Apps in Windows Settings to uninstall.
+The uninstaller keeps your local profile and saved login. Sign out of
+the account in the app first if someone else will use your computer.
+
+The docs folder contains the guides for the portable edition.
+
+────────────────────────────────────────────────────────
+
+Source code and updates
+https://github.com/MEGO874/Yapfast-Lite/releases/tag/v0.5.1-lite.1
+
+Based on Yapfast 0.5.1. GNU GPL version 3 or later. See LICENSE.txt.
+Bundled dependency notices are in ThirdParty.zip.
+Original guide © 2026 MEGO874. CC BY 4.0. See CC-BY-4.0.txt.
+Setup was built with Inno Setup by Jordan Russell and Martijn Laan.
+https://jrsoftware.org/

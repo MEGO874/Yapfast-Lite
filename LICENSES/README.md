@@ -13,7 +13,7 @@ The [release](https://github.com/MEGO874/Yapfast-Lite/releases/tag/v0.5.1-lite.1
 - [Project README](../README.md)
 - [Windows build guide](../docs/lite/build.md)
 - [Benchmark report](../docs/lite/benchmarks.md) and [run table](../docs/lite/runs.csv)
-- [Portable quick start](../docs/lite/quick-start.md)
+- [Portable quick start](../docs/lite/quick-start.md) and [installer quick start](../packaging/windows/lite-quick-start.txt)
 - [Lite release notes](../docs/lite/release-notes.md)
 
 When reusing this material, credit MEGO874 and Yapfast Lite, link to the source and the license, and indicate changes. An example attribution follows.

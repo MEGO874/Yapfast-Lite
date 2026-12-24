@@ -59,6 +59,22 @@ See [the measurement guide](benchmarks.md) for the desktop and voice scenarios. 
 
 ## Packaging
 
-The [release page](https://github.com/MEGO874/Yapfast-Lite/releases/tag/v0.5.1-lite.1) includes the portable ZIP, the full source, a report and checksums. The ZIP contains build metadata, both language guides and the dependency license bundle. Run the included `Demo.cmd` for an isolated preview.
+The [release page](https://github.com/MEGO874/Yapfast-Lite/releases/tag/v0.5.1-lite.1) includes the installer, portable ZIP, matching client source, test report and checksums. The ZIP contains build metadata, both language guides and the dependency license bundle. Run the included `Demo.cmd` for an isolated preview.
 
 Upstream CI, release workflows and templates are preserved under [`.github/upstream`](../../.github/upstream). They describe upstream targets and are inactive here. The Windows package does not update from upstream nightlies.
+
+### Build the installer for 0.5.1-lite.1
+
+The installer packs the same client as the published ZIP. The [packaging scripts](../../packaging/windows/build-lite-setup.ps1) were added on `main` after the client tag. Use a checkout of `main` for this step. You only need PowerShell on Windows and [Inno Setup](https://jrsoftware.org/isdl.php) 7.1.1 x64. Put `ISCC.exe` on PATH or pass the full path with `-Compiler`.
+
+From the root of that checkout, run these commands in PowerShell with a fresh download directory.
+
+```powershell
+$zip = Join-Path $env:TEMP 'YapfastLite-Windows-x64.zip'
+Invoke-WebRequest -Uri 'https://github.com/MEGO874/Yapfast-Lite/releases/download/v0.5.1-lite.1/YapfastLite-Windows-x64.zip' -OutFile $zip
+.\packaging\windows\build-lite-setup.ps1 -Archive $zip
+```
+
+The build verifies the ZIP, its extracted files, the app icon and the executable before compiling [the Inno Setup script](../../packaging/windows/yapfast-lite.iss). It writes `dist\YapfastLite-Setup-x64.exe` and its `.sha256` file. The installer has its own timestamps, so a rebuild can produce a different installer hash.
+
+For a manual check on a clean Windows account, install to a folder with spaces, open the offline demo, quit from the tray and rerun setup. Check the Start menu shortcut, then uninstall from Windows Settings. The installer does not copy or remove a user's profile.
