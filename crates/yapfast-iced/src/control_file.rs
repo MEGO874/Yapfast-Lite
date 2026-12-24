@@ -88,6 +88,32 @@ pub enum Command {
 }
 
 pub fn parse(command: &str) -> Command {
+    #[cfg(feature = "lite-fixture")]
+    if yapfast_core::lite::fixture() {
+        let general = "discord:1400000000000000100:1400000000000000102";
+        let lounge = "discord:1400000000000000100:1400000000000000103";
+        let bob = "discord:@me:1400000000000000120";
+        let action = match command {
+            "general" => Some(Action::OpenChat(general.into())),
+            "bob" => Some(Action::OpenChat(bob.into())),
+            "voice" => Some(Action::RequestJoinVoice(lounge.into())),
+            "answer" => Some(Action::AcceptCall(bob.into())),
+            "leave" => Some(Action::Voice(yapfast_core::voice::Command::Leave)),
+            // Matches the generated channels in testing/fake_discord.ts.
+            _ => command
+                .strip_prefix("room-")
+                .and_then(|n| n.parse::<u64>().ok())
+                .filter(|n| (1..=60).contains(n))
+                .map(|n| {
+                    let id = 1_400_000_000_000_010_000_u64 + n - 1;
+                    Action::OpenChat(format!("discord:1400000000000000100:{id}"))
+                }),
+        };
+        if let Some(action) = action {
+            tracing::info!(command, "Lite fixture action");
+            return Command::Act(action);
+        }
+    }
     match command {
         "stats" => Command::Stats,
         "trim" => Command::Trim,
@@ -166,6 +192,13 @@ pub fn allocator_stats() {
 /// A line of the test display's control file.
 pub(crate) fn control(app: &mut App, command: &str) -> Task<Message> {
     tracing::info!(command, "test window control");
+    #[cfg(all(windows, feature = "lite-fixture"))]
+    if command == "toast" && yapfast_core::lite::fixture() {
+        use crate::desktop::{Heard, TrayChoice};
+        return app.update(Message::Shell(crate::shell::Event::Heard(Heard::Tray(
+            TrayChoice::TestNotification,
+        ))));
+    }
     match parse(command) {
         Command::Stats => allocator_stats(),
         Command::Trim => trim(),

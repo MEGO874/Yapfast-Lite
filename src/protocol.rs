@@ -89,7 +89,7 @@ mod windows {
     const YAPFAST_COMMAND: &str = r"Software\Classes\yapfast\shell\open\command";
     const YAPFAST_ICON: &str = r"Software\Classes\yapfast\DefaultIcon";
     const COMMAND: &str = r"Software\Classes\discord\shell\open\command";
-    const BACKUP: &str = r"Software\Yapfast\DiscordProtocol";
+    const BACKUP: &str = r"Software\YapfastLite\DiscordProtocol";
     const PREVIOUS_COMMAND: &str = "PreviousCommand";
     const HAD_COMMAND: &str = "HadCommand";
     const HAD_URL_PROTOCOL: &str = "HadUrlProtocol";

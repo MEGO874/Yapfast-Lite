@@ -65,6 +65,15 @@ fn main() {
     let rename = rename.to_str().expect("a UTF-8 path");
     // clang-cl, for Windows, spells the flags as MSVC does.
     if build.get_compiler().is_like_msvc() {
+        // Keep a local build path out of __FILE__ without changing the C
+        // compiler used by crates that require Microsoft's assembler.
+        println!("cargo:rerun-if-env-changed=YAPFAST_FFMPEG_MAP_ROOT");
+        if let Ok(path) = env::var("YAPFAST_FFMPEG_MAP_ROOT")
+            && !path.is_empty()
+            && build.get_compiler().is_like_clang_cl()
+        {
+            build.flag(format!(r"/clang:-ffile-prefix-map={path}=C:\dev"));
+        }
         build
             .flag("/std:c17")
             .flag("/utf-8")

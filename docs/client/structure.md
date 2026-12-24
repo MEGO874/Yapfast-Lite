@@ -70,7 +70,7 @@ what costs is kept out of the view:
   stickers show their first frame at once and share 1.5 ms of decoding a
   redraw; those left over wait for the next. A player keeps the frames it has made, fitted to the window's
   pixels, and replays them without decoding once it has all of them, when
-  they fit in 16 MiB and in what is left of 32 MiB shared by every player;
+  they fit in 2 MiB and in what is left of 6 MiB shared by every player;
   one that doesn't fit decodes each frame as it falls due. A theme's media
   look or a scale change starts it again. A piece of text plays the custom emoji over its spans through the
   kit's `piece::Moving`, which `Animated` implements. They play as

@@ -37,6 +37,8 @@ const SPEAKING_FLOOR: f32 = -50.0;
 /// Hears a Discord call: mixes everyone into the speakers, with the
 /// soundboard's sounds, and notes who spoke.
 pub struct Hearing {
+    #[cfg(feature = "lite-fixture")]
+    mixed_frames: std::sync::atomic::AtomicUsize,
     output: Mutex<Option<SyncSender<Vec<i16>>>>,
     deafened: AtomicBool,
     heard: Mutex<HashMap<u64, Instant>>,
@@ -58,6 +60,8 @@ const SOUNDS_AT_ONCE: usize = 8;
 impl Hearing {
     pub fn new(ended: UnboundedSender<String>) -> Self {
         Self {
+            #[cfg(feature = "lite-fixture")]
+            mixed_frames: Default::default(),
             output: Mutex::default(),
             deafened: AtomicBool::new(false),
             heard: Mutex::default(),
@@ -134,10 +138,21 @@ impl Listener for Hearing {
             &mut frame,
         );
         drop(sounds);
+        #[cfg(feature = "lite-fixture")]
+        let audible = !voices.is_empty() && decibels(&frame) > SPEAKING_FLOOR;
         // A full queue means the speakers are behind; dropping a frame keeps
         // the delay from growing.
         match output.try_send(frame) {
-            Ok(()) => {}
+            Ok(()) =>
+            {
+                #[cfg(feature = "lite-fixture")]
+                if audible {
+                    let frames = self.mixed_frames.fetch_add(1, Ordering::Relaxed) + 1;
+                    if frames.is_multiple_of(25) {
+                        tracing::info!(frames, "Lite test mixed voice frames");
+                    }
+                }
+            }
             Err(TrySendError::Full(frame)) => recycle(frame),
             Err(TrySendError::Disconnected(frame)) => {
                 tracing::warn!("Discord speakers stopped");

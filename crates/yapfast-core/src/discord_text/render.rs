@@ -398,8 +398,23 @@ pub(super) async fn with_previews(
     }
 }
 
+// Downloads alone do not bound memory: a cache hit can go straight to
+// spawn_blocking and materialize the full source before making a thumbnail.
+// Share admission between the timeline, threads and search. This queue is
+// independent of calls, and full-size images opened by the user bypass it.
+const PREVIEW_SLOTS: u32 = 2;
+static PREVIEWS: tokio::sync::Semaphore = tokio::sync::Semaphore::const_new(PREVIEW_SLOTS as usize);
+
+fn preview_slots(tight: bool) -> u32 {
+    if tight { PREVIEW_SLOTS } else { 1 }
+}
+
 /// A picture downloaded and decoded at the timeline's preview size.
 pub(super) async fn preview(discord: &Discord, url: &str) -> Option<Arc<Picture>> {
+    let turn = PREVIEWS
+        .acquire_many(preview_slots(crate::lite::is_tight()))
+        .await
+        .ok()?;
     // A sticker is decoded at the size a message shows it, as Discord draws
     // it, whatever the timeline's preview size is.
     let size = if yapfast_discord::ready::is_sticker(url) {
@@ -408,7 +423,8 @@ pub(super) async fn preview(discord: &Discord, url: &str) -> Option<Arc<Picture>
     } else {
         (crate::chat::PREVIEW_WIDTH, crate::chat::PREVIEW_HEIGHT)
     };
-    if let Some(picture) = cached_still(url, size).await {
+    let (turn, cached) = read_cached(url, size, turn).await?;
+    if let Some(picture) = cached {
         return Some(picture);
     }
     let data = discord
@@ -416,27 +432,58 @@ pub(super) async fn preview(discord: &Discord, url: &str) -> Option<Arc<Picture>
         .await
         .ok()?;
     let url = url.to_owned();
-    tokio::task::spawn_blocking(move || decode(&url, &data, size))
-        .await
-        .ok()
-        .flatten()
-        .map(Arc::new)
+    tokio::task::spawn_blocking(move || {
+        let _turn = turn;
+        decode(&url, &data, size)
+    })
+    .await
+    .ok()
+    .flatten()
+    .map(Arc::new)
 }
 
 /// Private previews have a seekable encrypted cache. The decoder only
 /// needs one decrypted chunk at a time. On a miss or an animation, the
 /// regular download path handles the file, including its frame index.
-pub(super) async fn cached_still(url: &str, (width, height): (u32, u32)) -> Option<Arc<Picture>> {
+pub(super) async fn cached_still(url: &str, size: (u32, u32)) -> Option<Arc<Picture>> {
+    read_cached(url, size, ()).await?.1
+}
+
+// Keep the permit inside blocking work. Cancelling a queued request can
+// free its slot immediately, but cancelling a running decoder cannot.
+async fn read_cached<T: Send + 'static>(
+    url: &str,
+    (width, height): (u32, u32),
+    turn: T,
+) -> Option<(T, Option<Arc<Picture>>)> {
     if yapfast_discord::ready::is_sticker(url) {
-        return None;
+        return Some((turn, None));
     }
     let url = url.to_owned();
     tokio::task::spawn_blocking(move || {
-        let reader = yapfast_discord::cache::open_picture(&url, MAX_PREVIEW_DOWNLOAD_BYTES)?;
-        crate::chat::read_still(std::io::BufReader::new(reader), width, height).map(Arc::new)
+        let picture = yapfast_discord::cache::open_picture(&url, MAX_PREVIEW_DOWNLOAD_BYTES)
+            .and_then(|reader| {
+                crate::chat::read_still(std::io::BufReader::new(reader), width, height)
+            })
+            .map(Arc::new);
+        (turn, picture)
     })
     .await
-    .ok()?
+    .ok()
+}
+
+#[cfg(test)]
+#[test]
+fn preview_slots_leave_room_for_a_call() {
+    let slots = tokio::sync::Semaphore::new(PREVIEW_SLOTS as usize);
+    let first = slots.try_acquire_many(preview_slots(false)).unwrap();
+    let second = slots.try_acquire_many(preview_slots(false)).unwrap();
+    assert!(slots.try_acquire_many(preview_slots(false)).is_err());
+    drop(first);
+    assert!(slots.try_acquire_many(preview_slots(true)).is_err());
+    drop(second);
+    let _only = slots.try_acquire_many(preview_slots(true)).unwrap();
+    assert!(slots.try_acquire_many(preview_slots(false)).is_err());
 }
 
 /// A picture downloaded from `url`, decoded to fit `width` by `height`: as
@@ -1105,6 +1152,13 @@ pub(super) fn publish(
         return;
     }
     let messages = channel.publish(discord, done);
+    #[cfg(feature = "lite-fixture")]
+    if messages
+        .last()
+        .is_some_and(|m| m.body.starts_with("Burst 999: "))
+    {
+        tracing::debug!("Lite burst tail present in timeline");
+    }
     let _ = events.send(Event::Timeline {
         room: channel.room.clone(),
         messages,

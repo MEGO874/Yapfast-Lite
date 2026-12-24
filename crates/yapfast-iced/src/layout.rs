@@ -1153,6 +1153,16 @@ impl Layout {
     pub fn open(root: &Path, running: &str) -> Self {
         let fresh = !root.join(LAYOUT).exists();
         let mut layout = Self::read(root);
+        if fresh {
+            layout.prefs.animate = Animate::Hover;
+            layout.prefs.moving_cosmetics = Some(false);
+            // Keep noise suppression, without loading a second large model
+            // on the first unmute. Voice settings can still opt into it.
+            layout.voice.noise_suppression = yapfast_core::noise::Suppressor::RNNoise;
+            store(root, "animate", Animate::Hover);
+            store(root, "moving_cosmetics", false);
+            store(root, "noise_suppression", layout.voice.noise_suppression);
+        }
         layout.voice.custom_sounds = custom_sounds::CustomSounds::open(root);
         if layout.first_version.is_none() {
             let first = yapfast_core::new_tags::first_version(fresh, running);
@@ -1325,6 +1335,28 @@ pub(crate) mod tests {
     };
 
     static VOLUMES: Mutex<()> = Mutex::new(());
+
+    #[test]
+    fn lite_defaults_are_saved_once_and_can_be_changed() {
+        use super::{Animate, Layout, flush, store};
+        use yapfast_core::noise::Suppressor;
+        let tmp = tempfile::tempdir().unwrap();
+        let root = tmp.path();
+        let first = Layout::open(root, "0.5.1");
+        assert_eq!(first.voice.noise_suppression, Suppressor::RNNoise);
+        assert_eq!(first.prefs.animate, Animate::Hover);
+        assert_eq!(first.prefs.moving_cosmetics, Some(false));
+        flush(root);
+        let next = Layout::read(root);
+        assert_eq!(next.voice.noise_suppression, Suppressor::RNNoise);
+        assert_eq!(next.prefs.animate, Animate::Hover);
+        store(root, "noise_suppression", Suppressor::Off);
+        store(root, "animate", Animate::Always);
+        flush(root);
+        let changed = Layout::open(root, "0.5.1");
+        assert_eq!(changed.voice.noise_suppression, Suppressor::Off);
+        assert_eq!(changed.prefs.animate, Animate::Always);
+    }
 
     thread_local! {
         /// This thread holds [`VOLUMES`].

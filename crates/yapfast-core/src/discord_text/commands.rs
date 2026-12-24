@@ -716,6 +716,92 @@ pub fn live(
     done: &UnboundedSender<Done>,
     events: &UnboundedSender<Event>,
 ) {
+    live_queued(event, None, discord, channels, done, events);
+}
+
+/// One batch only takes creations that are already queued. Stop before
+/// notifications, edits or a gap, and yield to the actor after 32 posts.
+/// A quiet room never waits for a timer or for a second message.
+pub(super) fn drain_posts(
+    mut event: Result<Live, RecvError>,
+    mut queue: Option<&mut broadcast::Receiver<Live>>,
+    mut apply: impl FnMut(Result<Live, RecvError>),
+) -> Option<Result<Live, RecvError>> {
+    use broadcast::error::TryRecvError;
+    for remaining in (0..32).rev() {
+        if !matches!(event, Ok(Live::Created(_))) {
+            return Some(event);
+        }
+        apply(event);
+        if remaining == 0 {
+            break;
+        }
+        event = match queue.as_mut()?.try_recv() {
+            Ok(next) => Ok(next),
+            Err(TryRecvError::Lagged(n)) => return Some(Err(RecvError::Lagged(n))),
+            Err(TryRecvError::Closed | TryRecvError::Empty) => break,
+        };
+    }
+    None
+}
+
+#[derive(Default)]
+struct Changed {
+    open: bool,
+    aside: bool,
+}
+
+impl Changed {
+    fn publish(
+        self,
+        discord: &Discord,
+        channels: &mut Channels,
+        done: &UnboundedSender<Done>,
+        events: &UnboundedSender<Event>,
+    ) {
+        if self.aside
+            && let Some(aside) = channels.aside.as_mut()
+        {
+            publish(aside, discord, done, events);
+        }
+        if self.open
+            && let Some(open) = channels.open.as_mut()
+        {
+            publish(open, discord, done, events);
+        }
+    }
+}
+
+/// Keep each gateway event and its side effects in order. Only the
+/// intermediate copies of the same two timelines can be skipped.
+pub(super) fn live_queued(
+    event: Result<Live, RecvError>,
+    queue: Option<&mut broadcast::Receiver<Live>>,
+    discord: &Discord,
+    channels: &mut Channels,
+    done: &UnboundedSender<Done>,
+    events: &UnboundedSender<Event>,
+) {
+    let mut changed = Changed::default();
+    let next = drain_posts(event, queue, |post| {
+        apply_live(post, discord, channels, done, events, &mut changed);
+    });
+    changed.publish(discord, channels, done, events);
+    if let Some(next) = next {
+        let mut changed = Changed::default();
+        apply_live(next, discord, channels, done, events, &mut changed);
+        changed.publish(discord, channels, done, events);
+    }
+}
+
+fn apply_live(
+    event: Result<Live, RecvError>,
+    discord: &Discord,
+    channels: &mut Channels,
+    done: &UnboundedSender<Done>,
+    events: &UnboundedSender<Event>,
+    changed: &mut Changed,
+) {
     // A plugin that subscribed hears of it here, where the gateway's own
     // messages become this conversation's: one relaxed load while none did.
     #[cfg(feature = "plugins")]
@@ -838,6 +924,8 @@ pub fn live(
     }
     // A message ends its author's typing.
     if let Ok(Live::Created(message)) = &event {
+        #[cfg(feature = "lite-fixture")]
+        crate::lite::check_burst(&message.content);
         let room = channels
             .typing
             .keys()
@@ -866,9 +954,7 @@ pub fn live(
                 }
             }
             Ok(event) => {
-                if aside.live(event) {
-                    publish(aside, discord, done, events);
-                }
+                changed.aside |= aside.live(event);
             }
             Err(_) => aside.refresh(discord, done),
         }
@@ -908,9 +994,7 @@ pub fn live(
             }
         }
         Ok(event) => {
-            if channel.live(&event) {
-                publish(channel, discord, done, events);
-            }
+            changed.open |= channel.live(&event);
         }
         Err(_) => channel.refresh(discord, done),
     }

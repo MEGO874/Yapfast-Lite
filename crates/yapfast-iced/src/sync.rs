@@ -229,10 +229,6 @@ impl App {
             // What's dragged may have gone, or moved to another place.
             self.sidebar.arranging = None;
         }
-        #[cfg_attr(
-            not(feature = "plugins"),
-            allow(unused_mut, reason = "only a plugin hides the banner")
-        )]
         let mut head = crate::sidebar::side_header(&self.client.app);
         // A plugin may hide the server's banner over the channel list
         // (`sidebar.banner`); the header is as tall as without one.
@@ -254,7 +250,6 @@ impl App {
             self.sidebar.tree = tree;
         }
         let state = self.client.state();
-        let mut head = crate::sidebar::side_header(&self.client.app);
         if !self.layout.prefs.boost_goal.unwrap_or(true) {
             head.boosts = None;
         }

@@ -59,6 +59,7 @@ pub mod keybinds;
 pub mod layout_file;
 pub mod leveling;
 pub mod links;
+pub mod lite;
 pub mod logging;
 #[cfg(feature = "discord")]
 mod lottie;
@@ -126,8 +127,8 @@ pub fn init_tls() -> anyhow::Result<()> {
 
 /// Where Yapfast keeps its sessions and local settings unless given --data-dir.
 pub fn default_directory() -> anyhow::Result<std::path::PathBuf> {
-    directories::ProjectDirs::from("io.github", "yapfast", "Yapfast")
-        .map(|dirs| dirs.data_local_dir().to_owned())
+    directories::BaseDirs::new()
+        .map(|dirs| dirs.data_local_dir().join("YapfastLite"))
         .context("could not find an application data directory; pass --data-dir")
 }
 

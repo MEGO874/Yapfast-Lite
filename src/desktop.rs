@@ -199,7 +199,10 @@ impl yapfast_iced::Desktop for Shell {
             tell(Heard::Tray(match choice {
                 crate::tray::Choice::Open => TrayChoice::Open,
                 crate::tray::Choice::Disconnect => TrayChoice::Disconnect,
+                #[cfg(not(windows))]
                 crate::tray::Choice::CheckForUpdates => TrayChoice::CheckForUpdates,
+                #[cfg(windows)]
+                crate::tray::Choice::TestNotification => TrayChoice::TestNotification,
                 crate::tray::Choice::Restart => TrayChoice::Restart,
                 crate::tray::Choice::Quit => TrayChoice::Quit,
                 crate::tray::Choice::Available => TrayChoice::Available,
@@ -433,7 +436,8 @@ impl yapfast_iced::Desktop for Shell {
     }
 
     fn updates(&self) -> Option<&dyn yapfast_iced::Updates> {
-        Some(self)
+        // The Windows fork must never install an unmodified upstream build.
+        (!cfg!(windows)).then_some(self as &dyn yapfast_iced::Updates)
     }
 }
 
@@ -487,9 +491,8 @@ fn watch_wayland_drops(tell: Tell) {
     });
 }
 
-/// Gives back memory freed with the window: glibc's free heap on Linux; the
-/// heap compacted and the working set emptied on Windows, where Task
-/// Manager shows the private working set.
+/// Return free heap blocks after dropping the window. Do not force active
+/// call buffers or gateway code out of the resident set.
 pub fn release_memory() {
     #[cfg(all(target_os = "linux", target_env = "gnu"))]
     {
@@ -501,15 +504,13 @@ pub fn release_memory() {
     }
     #[cfg(windows)]
     {
-        use windows_sys::Win32::System::{
-            Memory::{GetProcessHeap, HeapCompact},
-            Threading::{GetCurrentProcess, SetProcessWorkingSetSize},
-        };
-        // SAFETY: both act on this process's own heap and working set; -1 for
-        // both sizes asks Windows to take out every page it can.
+        use windows_sys::Win32::System::Memory::{GetProcessHeap, HeapCompact};
+        // SAFETY: this is the process's own serialized heap.
         unsafe {
-            HeapCompact(GetProcessHeap(), 0);
-            SetProcessWorkingSetSize(GetCurrentProcess(), usize::MAX, usize::MAX);
+            let heap = GetProcessHeap();
+            if !heap.is_null() {
+                HeapCompact(heap, 0);
+            }
         }
     }
     tracing::info!("memory released");

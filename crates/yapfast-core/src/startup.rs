@@ -22,9 +22,24 @@ pub fn window() {
     let _ = WINDOW.set(Instant::now());
 }
 
+/// The first nonempty chat view, with neither message nor room details.
+pub fn chat_view() {
+    static FIRST: std::sync::Once = std::sync::Once::new();
+    FIRST.call_once(|| {
+        if let Some(began) = BEGAN.get() {
+            tracing::debug!(
+                chat_ms = began.elapsed().as_millis() as u64,
+                "Lite chat view"
+            );
+        }
+    });
+}
+
 /// The account signed in and its lists arrived.
 pub fn ready() {
-    let _ = READY.set(Instant::now());
+    if READY.set(Instant::now()).is_ok() {
+        tracing::debug!(timing = ?timing(), "Lite account ready");
+    }
 }
 
 /// What a plugin is told: milliseconds from the process beginning to the

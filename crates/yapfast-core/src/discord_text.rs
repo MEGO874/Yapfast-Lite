@@ -32,7 +32,7 @@ use crate::{
         ProfileConnection, ProfileFriend, ProfileRole, ProfileServer, Reaction, Reply, Role,
         SearchHit, ThreadLink, Topic, Video, VideoCommand, VoicePlayback,
     },
-    discord::{self, KEPT_CHANNELS, KEPT_MESSAGES},
+    discord::{self, KEPT_MESSAGES},
     mention::{Mentioned, Target},
     network::Network,
 };
@@ -318,6 +318,7 @@ impl Chat {
                 return;
             }
             Command::Discord(DiscordCommand::ReleasePreviews) => {
+                self.channels.trim_recent(2);
                 self.channels.release_previews();
                 return;
             }
@@ -625,7 +626,14 @@ impl Chat {
                 }
             }
             Wake::Live(Some(event)) => {
-                live(event, &self.discord, &mut self.channels, &self.done, events);
+                commands::live_queued(
+                    event,
+                    self.live.as_mut(),
+                    &self.discord,
+                    &mut self.channels,
+                    &self.done,
+                    events,
+                );
             }
             Wake::Finished(done) => {
                 finished(

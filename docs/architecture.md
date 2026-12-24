@@ -127,7 +127,7 @@ Discord and Matrix download and decode previews for those items and release
 distant decoded handles. A report goes out at once after a quiet spell and at most every 50 ms
 while the view moves; reports reject old rooms,
 and refresh when temporary message ids become server event ids even if the
-row count stays the same. Discord's recent channels share an 8 MiB LRU cache
+row count stays the same. Discord's recent channels share a 3 MiB LRU cache
 of decoded preview pixels; closing a channel clears its own preview handles
 and the remembered application's handles. Active rows can hold additional
 images outside the cache budget.

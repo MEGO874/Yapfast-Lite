@@ -581,6 +581,31 @@ impl App {
                 crate::updates::look_for_updates(self, true);
                 Task::none()
             }
+            #[cfg(windows)]
+            Heard::Tray(TrayChoice::TestNotification) => {
+                if let Some(notifier) = &self.shell.notifier {
+                    notifier.show(
+                        yapfast_core::chat::Alert {
+                            room: String::new(),
+                            title: "Yapfast Lite".into(),
+                            body: if yapfast_core::i18n::language().code() == "ru" {
+                                "Уведомления Windows работают. Нажмите, чтобы открыть клиент."
+                            } else {
+                                "Windows notifications are working. Click to open the app."
+                            }
+                            .into(),
+                            picture: None,
+                            call: false,
+                            mention: false,
+                            quiet: true,
+                            volume: None,
+                            plugin: None,
+                        },
+                        true,
+                    );
+                }
+                Task::none()
+            }
             Heard::Tray(TrayChoice::Restart) => self.restart(),
             Heard::Tray(TrayChoice::Quit) => self.quit(),
             Heard::Tray(TrayChoice::Available) => {
@@ -651,6 +676,9 @@ impl App {
             }
             Heard::Opened(room) => {
                 let open = self.open_window();
+                if room.is_empty() {
+                    return open;
+                }
                 // The notification of a newer release opens About.
                 if room == ABOUT {
                     return Task::batch([open, crate::updates::open_about(self)]);
@@ -812,6 +840,7 @@ impl App {
     /// The window opened: what iced doesn't give it, then the focus with a
     /// later start's token, and what was waiting for it.
     fn opened(&mut self, id: window::Id) -> Task<Message> {
+        tracing::debug!(?id, timing = ?yapfast_core::startup::timing(), "Lite window opened");
         // A pop-out carries the app's icon too (made with it elsewhere),
         // and no unread mark.
         if crate::call::popout::find(self, id).is_some() {
@@ -1242,9 +1271,9 @@ impl App {
             .map(|room| room.mentions)
             .sum();
         let title = match waiting {
-            0 => "Yapfast".to_owned(),
-            1..=99 => format!("({waiting}) Yapfast"),
-            _ => "(99+) Yapfast".to_owned(),
+            0 => "Yapfast Lite".to_owned(),
+            1..=99 => format!("({waiting}) Yapfast Lite"),
+            _ => "(99+) Yapfast Lite".to_owned(),
         };
         // A plugin's few words go after Yapfast's own, after a dot, so the
         // title still starts with what Yapfast says.

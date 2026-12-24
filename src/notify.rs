@@ -349,6 +349,7 @@ mod windows {
             });
             match show(&notifier, &alert, style, picture.as_deref(), opened.clone()) {
                 Ok(toast) => {
+                    tracing::debug!(call = alert.call, "Lite toast accepted by Windows");
                     if shown.len() == KEPT {
                         shown.pop_front();
                     }
@@ -370,15 +371,22 @@ mod windows {
         if std::fs::read(&icon).ok().as_deref() != Some(png) {
             std::fs::write(&icon, png).context("writing the notification icon")?;
         }
-        let key = format!(r"Software\Classes\AppUserModelId\{}", crate::icon::APP_ID);
-        crate::protocol::set_string(&key, Some("DisplayName"), "Yapfast")
+        // A disposable profile used with the bundled fake never overwrites
+        // the icon or registration of a real profile.
+        let id = if yapfast_core::yapfast_discord::client::test_server().is_some() {
+            "local.YapfastLite.Fixture"
+        } else {
+            crate::icon::APP_ID
+        };
+        let key = format!(r"Software\Classes\AppUserModelId\{id}");
+        crate::protocol::set_string(&key, Some("DisplayName"), "Yapfast Lite")
             .context("registering Yapfast's name")?;
         let icon = icon
             .to_str()
             .context("the data folder's path isn't Unicode")?;
         crate::protocol::set_string(&key, Some("IconUri"), icon)
             .context("registering Yapfast's icon")?;
-        ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(crate::icon::APP_ID))
+        ToastNotificationManager::CreateToastNotifierWithId(&HSTRING::from(id))
             .context("starting toasts")
     }
 
@@ -407,12 +415,19 @@ mod windows {
         let document = XmlDocument::new()?;
         document.LoadXml(&HSTRING::from(xml))?;
         let toast = ToastNotification::CreateToastNotification(&document)?;
+        #[cfg(feature = "lite-fixture")]
+        toast.SetSuppressPopup(true)?;
         let room = alert.room.clone();
         toast.Activated(&TypedEventHandler::new(move |_, _| {
             opened(room.clone());
             Ok(())
         }))?;
         notifier.Show(&toast)?;
+        #[cfg(feature = "lite-fixture")]
+        {
+            tracing::info!(call = alert.call, setting = ?notifier.Setting(), "Lite test toast accepted");
+            notifier.Hide(&toast)?;
+        }
         Ok(toast)
     }
 

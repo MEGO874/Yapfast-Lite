@@ -2783,7 +2783,7 @@ msgstr "Discord требует ключа или безопасного ключ
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "Discord doesn't allow apps like Yapfast on personal accounts. Linking puts your account at some risk of being suspended."
-msgstr "Discord запрещает использовать приложения вроде Yapfast с личными аккаунтами. При привязке аккаунта есть риск, что его действие приостановят."
+msgstr "Discord запрещает использовать такие клиенты с личным аккаунтом. За вход через Yapfast Lite ваш аккаунт могут заблокировать."
 
 #: crates/yapfast-iced/src/composer.rs
 msgid "Discord is disconnected. Yapfast is reconnecting."
@@ -3297,7 +3297,7 @@ msgstr "Исследуйте сообщества"
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "Explore local preview"
-msgstr "Просмотр локального предварительного просмотра"
+msgstr "Открыть демо"
 
 #: crates/yapfast-iced/src/settings/appearance.rs
 msgid "Export"
@@ -4249,7 +4249,7 @@ msgstr "Перейти к последним сообщениям"
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "Just looking?"
-msgstr "Просто смотрите?"
+msgstr "Без входа"
 
 #: crates/yapfast-iced/src/profile/look.rs
 msgid "Just now"
@@ -4457,7 +4457,7 @@ msgstr "Связать Discord-аккаунт, чтобы видеть его с
 
 #: crates/yapfast-iced/src/accounts.rs crates/yapfast-iced/src/signin.rs
 msgid "Link your Discord account with your phone."
-msgstr "Связать ваш аккаунт Discord с телефоном."
+msgstr "Отсканируйте QR-код в Discord на телефоне."
 
 #: crates/yapfast-iced/src/server_settings/people.rs
 msgid "Linked Channel"
@@ -4589,7 +4589,7 @@ msgstr "Локально"
 
 #: crates/yapfast-iced/src/banners.rs
 msgid "Local preview: sample data. Nothing leaves this computer."
-msgstr "Локальное предварительное просмотры: образец данных. Никакие данные не покидают этот компьютер."
+msgstr "Деморежим. Здесь вымышленные чаты. Сообщения остаются на этом компьютере."
 
 #: crates/yapfast-iced/src/settings/pages/advanced.rs
 msgid "Log"
@@ -5761,7 +5761,7 @@ msgstr "При наведении"
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "On your phone, open Discord, go to Settings, tap Scan QR Code, and point the camera here. A new code replaces this one after a couple of minutes."
-msgstr "На вашем телефоне откройте Discord, перейдите в Настройки, нажмите Сканировать QR-код и направьте камеру сюда. Новый код заменит этот через несколько минут."
+msgstr "Откройте Discord на телефоне. В настройках выберите «Сканировать QR-код» и наведите камеру на код. Через несколько минут он обновится."
 
 #: crates/yapfast-iced/src/server_settings/moderation.rs
 msgid "Once moderators begin moderating, you can moderate the moderation here."
@@ -7448,7 +7448,7 @@ msgstr "Войти"
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "Sign in to Yapfast"
-msgstr "Войти в Yapfast"
+msgstr "Вход в Yapfast Lite"
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "Sign in with your Matrix password. Single sign-on isn't available yet."
@@ -8620,7 +8620,7 @@ msgstr "Попробуйте отправить новое приглашени�
 
 #: crates/yapfast-iced/src/signin.rs
 msgid "Try the layout with sample conversations. Nothing leaves this computer."
-msgstr "Попробуйте разметку с примерами разговоров. Ничего не уходит с этого компьютера."
+msgstr "Откройте вымышленные чаты без входа в Discord. Сообщения останутся на компьютере."
 
 #: crates/yapfast-iced/src/call/dock.rs crates/yapfast-iced/src/call/stage/mod.rs
 msgid "Turn off camera"

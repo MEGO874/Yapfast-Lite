@@ -14,6 +14,7 @@ workspace = true
 doctest = false
 
 [features]
+lite-fixture = ["yapfast-core/lite-fixture"]
 # Matrix beside Discord: its sign-in in place of linking Discord, and the
 # banner that asks to verify the device.
 matrix = ["yapfast-core/matrix"]

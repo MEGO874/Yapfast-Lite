@@ -43,7 +43,10 @@ mod taskbar;
 /// The window's app ID on Linux, and the name of its desktop entry and
 /// icon; keybinds' portal session goes by it too.
 #[cfg(feature = "desktop")]
-pub const APP_ID: &str = "io.github.yapfast.Yapfast";
+#[cfg(not(feature = "lite-fixture"))]
+pub const APP_ID: &str = "local.YapfastLite.Desktop";
+#[cfg(feature = "lite-fixture")]
+pub const APP_ID: &str = "local.YapfastLite.Fixture";
 #[cfg(feature = "desktop")]
 mod tray;
 #[cfg(feature = "desktop")]
@@ -79,6 +82,16 @@ fn fix_mmap_threshold() {
 
 fn main() -> Result<()> {
     yapfast_core::startup::began();
+    #[cfg(feature = "lite-fixture")]
+    {
+        anyhow::ensure!(
+            yapfast_core::lite::fixture()
+                && std::env::args().any(|arg| arg == "--data-dir")
+                && std::env::var_os("YAPFAST_TEST_AUDIO").is_none(),
+            "The test build only runs on the isolated loopback fixture with virtual audio"
+        );
+        yapfast_core::silence_audio();
+    }
     fix_mmap_threshold();
     // A stream worker starts nothing else: no UI, runtime or TLS.
     #[cfg(feature = "discord")]
@@ -185,7 +198,7 @@ fn main() -> Result<()> {
         [argument] if argument == "--smoke-test" => {
             runtime.block_on(runtime.spawn(yapfast_core::check_build()))?;
             println!(
-                "Yapfast {}: Tokio, LiveKit{}{} build check passed.",
+                "Yapfast Lite {}: Tokio, LiveKit{}{} build check passed.",
                 env!("CARGO_PKG_VERSION"),
                 if cfg!(feature = "matrix") {
                     ", Matrix SDK, MatrixRTC"
@@ -212,7 +225,12 @@ fn main() -> Result<()> {
             runtime.block_on(experiment::resume(path.into()))
         }
         [argument] if argument == "--version" || argument == "-V" => {
-            println!("{}", build_info::current().summary());
+            println!(
+                "{}",
+                build_info::current()
+                    .summary()
+                    .replacen("Yapfast", "Yapfast Lite", 1)
+            );
             Ok(())
         }
         [argument] if argument == "--help" || argument == "-h" => {
@@ -459,6 +477,8 @@ fn launch(
         .and_then(|level| serde_json::from_value(level).ok());
     // Before the single-instance check, so what it says is kept.
     logging::init_desktop(&root, start.console, log_level);
+    #[cfg(feature = "lite-fixture")]
+    tracing::info!("Lite fixture with virtual devices");
     log_link_notice(link_notice);
     let instance = if preview {
         instance::Instance::default()
@@ -495,7 +515,10 @@ fn run_desktop(
     if !preview {
         desktop_entry::install();
     }
-    if !preview {
+    // An isolated trial must never repoint the real profile's startup entry
+    // or Discord links to a disposable profile or test build.
+    let isolated = preview || yapfast_core::yapfast_discord::client::test_server().is_some();
+    if !isolated {
         if protocol::SUPPORTED {
             protocol::refresh(&root);
         }
@@ -503,7 +526,7 @@ fn run_desktop(
     }
     yapfast_core::keep_discord_files(&root);
     let runtime = std::sync::Arc::new(runtime);
-    let shell = desktop::Shell::new(runtime.clone(), preview, instance);
+    let shell = desktop::Shell::new(runtime.clone(), isolated, instance);
     let ran = yapfast_iced::run(
         runtime,
         root,
@@ -519,11 +542,11 @@ fn run_desktop(
             build: {
                 let build = build_info::current();
                 yapfast_iced::Build {
-                    headline: build.headline(),
+                    headline: build.headline().replacen("Yapfast", "Yapfast Lite", 1),
                     channel: build.channel().label(),
                     details: build.details(),
                     tone: build.channel().tone(),
-                    summary: build.summary(),
+                    summary: build.summary().replacen("Yapfast", "Yapfast Lite", 1),
                     version: build.version().to_owned(),
                 }
             },

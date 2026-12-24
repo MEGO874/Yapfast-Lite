@@ -48,6 +48,8 @@ semicolon_if_nothing_returned = "warn"
 workspace = true
 
 [features]
+# Offline measurements only. Never enabled in the distributable.
+lite-fixture = ["desktop", "yapfast-core/lite-fixture", "yapfast-iced/lite-fixture"]
 # The release's features: the window, with Discord. Matrix is optional beside
 # it; scripts/check --matrix checks the builds with Matrix.
 default = ["desktop", "discord", "plugins"]

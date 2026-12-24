@@ -378,7 +378,7 @@ pub fn view<'a>(cx: Ctx<'a>) -> Element<'a, Message> {
     )
     .style(scrollbar(theme))
     .height(Length::Fill);
-    let wordmark = container(text("Yapfast").size(24).font(BOLD).color(theme.accent))
+    let wordmark = container(text("Yapfast Lite").size(24).font(BOLD).color(theme.accent))
         .padding(Padding {
             top: 24.0,
             right: 0.0,

@@ -57,7 +57,13 @@ authors' member profiles. A profile that's opened and a member list that
 arrives teach them too, and the open channel and the thread beside it
 re-render with the colours.
 
-Yapfast keeps the open channel's messages in memory, and those of the 40
+When a burst arrives, Yapfast Lite handles up to 32 consecutive posts
+already in the queue before publishing a fresh timeline. A single post is
+shown immediately. The actor applies each post in order, updates typing
+and recent channels, and publishes before it processes another kind of
+event such as a notification, edit or gap.
+
+Yapfast Lite keeps the open channel's messages in memory, and those of the 8
 channels open before it, so going back to one shows it at once. A closed
 channel keeps its newest 200 messages as metadata and follows new messages,
 edits, deletions and reactions while it's kept. Opening it again shows those
@@ -68,24 +74,32 @@ events. Otherwise it loads the latest page in the background and fits it
 in: messages kept within the page's
 span that it lacks were deleted meanwhile, and when a full page starts after
 everything kept, more came than a page holds, so only the page stays. The UI
-keeps the same 40 channels' last timeline and member list, so going back shows
+keeps the same 8 channels' last timeline and member list, so going back shows
 them before the chat side answers, without "Loading messages...". Channels also
 go to disk, as the startup cache below describes, so a channel opened after a
 restart shows its saved messages while the latest page loads and fits in the
 same way.
 
-All channels share one 8 MiB cache for decoded preview pixels, with least
+Timeline, thread and search thumbnails share two slots covering both
+downloads and full-resolution decodes, including reads from the disk cache.
+Under memory pressure only one new preview runs at a time. Opening a
+full-size attachment does not wait for those slots.
+All channels share one 3 MiB cache for decoded preview pixels, with least
 recently used eviction. Only messages in or near the timeline viewport
 request previews, and previews show as loading until then; evicted previews
 can be decoded again from the disk cache. The UI drops decoded preview
 handles when closing a channel, so remembered UI timelines do not pin pixels
-outside the shared cache. After two minutes without a cache hit or insertion,
+outside the shared cache. After 30 seconds without a cache hit or insertion,
 the next periodic save keeps previews on the open channel and thread rows
-plus the most recent 2 MiB of other previews. The window drops unused
+plus the most recent 512 KiB of other previews. The window drops unused
 handles on its next sync. A quick scroll back uses the full cache. Closing
 to the tray or keeping the window minimized for three seconds empties that
 cache. Visible rows still own their previews, so they can be shown again
 immediately.
+
+In the Windows Lite build, closing to the tray also limits both history
+caches to the two most recent closed channels. The same lower limit applies
+under memory pressure. The active channel and side thread remain open.
 
 The open channel renders each message for the timeline once, with its
 author's name, colour and avatar and its mentions as names, and keeps it. A
@@ -191,7 +205,7 @@ Yapfast starts from Discord as it last saw it, kept in the data directory by
   reconnecting.
 - `discord-messages/` holds, for each channel shown lately, its newest 100
   messages, written within 20 seconds of a change, when the channel leaves
-  the 40 kept in memory, and when Yapfast closes. The 300 channels used last are
+  the 8 kept in memory, and when Yapfast closes. The 300 channels used last are
   kept. Opening a channel shows its saved messages, and the latest page fits
   in as it does for a channel kept in memory.
 - `discord-pictures/` holds public avatars, server icons, emoji and stickers.
@@ -1059,7 +1073,7 @@ its desktop client does:
   keeps its frames and timing. One whose GIF is no longer
   favourited goes when Discord's list comes at a start, and past 200 MiB the
   least lately shown go.
-- A start fetches ahead, in the background, four at a time, the favourites
+- A start fetches ahead, in the background, one at a time, the favourites
   missing that need no encoding, up to 150 MiB in all: videos up to 8 MiB,
   named by their address, and other files up to 256 KiB. Most favourites are
   Discord's media proxy of a file, so these downloads come from Discord, though
@@ -1067,7 +1081,7 @@ its desktop client does:
   downloads and encodes it when it first shows: encoding every favourite at a
   start would take hundreds of MiB. One too large or gone gets a `.skip` file,
   so later starts don't ask for it. A host answering 429 ends the fetching until
-  the next start, and the log counts what it came to.
+  the next start, as does memory pressure. The log counts what it came to.
 - The first GIF of each of the home's trending terms is kept in
   `discord-gif-home/`, fetched when the home's answer comes and pruned to what it
   then offers, so those tiles animate from the disk. Nothing else of the home is

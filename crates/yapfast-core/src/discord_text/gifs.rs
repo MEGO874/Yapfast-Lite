@@ -242,7 +242,7 @@ pub(super) fn command(
                     .filter(|url| yapfast_discord::gifs::small_video(url).is_some())
                     .count();
                 let ahead = Arc::new(std::sync::Mutex::new(FetchedAhead::default()));
-                // Four at a time: nobody is waiting on these.
+                // Only one background download competes with messages and calls.
                 let turns = Arc::new(tokio::sync::Semaphore::new(FETCHES_AHEAD));
                 for url in urls {
                     let Ok(turn) = turns.clone().acquire_owned().await else {
@@ -256,7 +256,7 @@ pub(super) fn command(
                             .unwrap_or_else(|poisoned| poisoned.into_inner());
                         (ahead.bytes, ahead.rate_limited > 0)
                     };
-                    if bytes >= room || limited {
+                    if bytes >= room || limited || crate::lite::is_tight() {
                         break;
                     }
                     let discord = discord.clone();
@@ -510,7 +510,7 @@ async fn make_thumbnail(
 }
 
 /// How many favourites a start fetches ahead at once.
-const FETCHES_AHEAD: usize = 4;
+const FETCHES_AHEAD: usize = 1;
 
 /// What one favourite's fetching ahead came to.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

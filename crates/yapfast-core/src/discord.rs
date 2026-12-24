@@ -36,9 +36,18 @@ use crate::{
 pub(crate) const PREFIX: &str = "discord:";
 /// Discord channels kept after closing, so going back to one shows it at
 /// once, and of each, the newest messages kept. Decoded previews use one
-/// eight MiB cache across these channels and come back from disk after eviction.
-pub const KEPT_CHANNELS: usize = 40;
+/// three MiB cache across these channels and come back from disk after eviction.
+pub const KEPT_CHANNELS: usize = 8;
 pub const KEPT_MESSAGES: usize = 200;
+
+/// Keep the UI's list and the backend's channel data within the same bounds.
+pub(crate) fn recent_limit() -> usize {
+    if crate::lite::is_tight() {
+        2
+    } else {
+        KEPT_CHANNELS
+    }
+}
 
 /// The games this device names itself: an executable, by file name or full
 /// path, and the game to show for it. Detection running takes them at once.
@@ -115,13 +124,13 @@ const EFFECT_SIZE: (u32, u32) = (340, 680);
 /// Pictures downloading at once. They have turns of their own, apart from
 /// the previews' (see `Api::download`), so neither waits behind the other.
 #[cfg(feature = "discord")]
-const PARALLEL_DOWNLOADS: usize = 8;
+const PARALLEL_DOWNLOADS: usize = 4;
 /// Pictures decoding at once, from disk or the network.
 #[cfg(feature = "discord")]
-const PARALLEL_DECODES: usize = 4;
+const PARALLEL_DECODES: usize = 2;
 /// Encoded pictures held while downloading or decoding. Keeping room for
-/// both preserves the eight network slots without reading an unbounded
-/// number of cached pictures ahead of the four decoders.
+/// both preserves the four network slots without reading an unbounded
+/// number of cached pictures ahead of the two decoders.
 #[cfg(feature = "discord")]
 const PARALLEL_BUFFERS: usize = PARALLEL_DOWNLOADS + PARALLEL_DECODES;
 /// Background cache-fill workers, shared across every prefetch call, enough

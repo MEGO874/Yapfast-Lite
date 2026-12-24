@@ -689,6 +689,8 @@ block dulled what the gate sent. Push to talk sends pauses too while the key
 is down, so it runs in full then, and with the key up only its encoder runs,
 whatever the microphone hears.
 
+New profiles of the Windows Lite build start with RNNoise. The Voice &
+video setting can still switch between the three choices during a call.
 RNNoise, through `nnnoiseless` (BSD-3-Clause), lets keyboard clicks through,
 and they hold the gate open. Settings → Voice & video → "Noise suppression in
 Discord calls" still chooses it, to compare the two, as does Off, for a quiet

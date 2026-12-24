@@ -601,10 +601,11 @@ impl OpenChannel {
     pub(super) fn shelve(&mut self) {
         self.present();
         self.trim();
-        self.pictures.clear();
-        self.requested.clear();
-        self.visible.clear();
-        self.originals.clear();
+        // A long browsing session can leave large, empty tables behind.
+        self.pictures = HashMap::new();
+        self.requested = HashSet::new();
+        self.visible = HashSet::new();
+        self.originals = HashMap::new();
         // Rendered messages hold their previews; they render again on opening.
         self.rendered = HashMap::new();
     }

@@ -83,6 +83,7 @@ fn main() {
     let target = Target::from_env();
     println!("cargo:rerun-if-changed=x264");
     println!("cargo:rerun-if-env-changed=NASM");
+    println!("cargo:rerun-if-env-changed=YAPFAST_X264_MAP_ROOT");
 
     let include = out.join("include");
     fs::create_dir_all(&include).expect("an include folder");
@@ -128,6 +129,15 @@ fn build(root: &Path, include: &Path, target: &Target, per_depth: bool) -> cc::B
         }
     }
     if target.msvc {
+        // Avoid including the developer's Windows profile path in
+        // diagnostics emitted by the encoder.
+        if let Ok(root) = env::var("YAPFAST_X264_MAP_ROOT")
+            && !root.is_empty()
+        {
+            build
+                .compiler("clang-cl")
+                .flag(format!(r"/clang:-ffile-prefix-map={root}=C:\dev"));
+        }
         build.flag_if_supported("-fp:fast");
     } else {
         build

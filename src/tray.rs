@@ -35,7 +35,10 @@ pub fn take_activation_token() -> Option<String> {
 pub enum Choice {
     Open,
     Disconnect,
+    #[cfg(not(windows))]
     CheckForUpdates,
+    #[cfg(windows)]
+    TestNotification,
     Restart,
     Quit,
     /// A tray came or went, which decides what closing the window does.
@@ -371,8 +374,8 @@ mod windows {
                 },
                 WindowsAndMessaging::{
                     AppendMenuW, CreatePopupMenu, CreateWindowExW, DefWindowProcW, DestroyMenu,
-                    DestroyWindow, GetCursorPos, GetSystemMetrics, MENUINFO, MF_SEPARATOR,
-                    MF_STRING, MIM_STYLE, MNS_NOCHECK, PostMessageW, RegisterClassW,
+                    DestroyWindow, GetCursorPos, GetSystemMetrics, MENUINFO, MF_GRAYED,
+                    MF_SEPARATOR, MF_STRING, MIM_STYLE, MNS_NOCHECK, PostMessageW, RegisterClassW,
                     RegisterWindowMessageW, SM_CXSMICON, SetForegroundWindow, SetMenuDefaultItem,
                     SetMenuInfo, TPM_NONOTIFY, TPM_RETURNCMD, TPM_RIGHTBUTTON, TrackPopupMenu,
                     WM_APP, WM_CONTEXTMENU, WM_LBUTTONUP, WM_NULL, WM_RBUTTONUP, WM_USER,
@@ -400,7 +403,7 @@ mod windows {
     const NIN_KEYSELECT: u32 = WM_USER + 1;
     const OPEN: usize = 1;
     const DISCONNECT: usize = 2;
-    const CHECK_FOR_UPDATES: usize = 3;
+    const TEST_NOTIFICATION: usize = 3;
     const RESTART: usize = 4;
     const QUIT: usize = 5;
 
@@ -436,7 +439,7 @@ mod windows {
                 let class = WNDCLASSW {
                     lpfnWndProc: Some(procedure),
                     hInstance: instance,
-                    lpszClassName: w!("YapfastTray"),
+                    lpszClassName: w!("YapfastLiteTray"),
                     ..std::mem::zeroed()
                 };
                 RegisterClassW(&class);
@@ -444,7 +447,7 @@ mod windows {
                 // which wouldn't hear that Explorer restarted.
                 let window = CreateWindowExW(
                     0,
-                    w!("YapfastTray"),
+                    w!("YapfastLiteTray"),
                     wide(tr("Open Yapfast")).as_ptr(),
                     WS_OVERLAPPED,
                     0,
@@ -470,7 +473,7 @@ mod windows {
                     hIcon: icons[0].0,
                     ..std::mem::zeroed()
                 };
-                for (place, unit) in data.szTip.iter_mut().zip("Yapfast".encode_utf16()) {
+                for (place, unit) in data.szTip.iter_mut().zip("Yapfast Lite".encode_utf16()) {
                     *place = unit;
                 }
                 let added = notify(NIM_ADD, &data);
@@ -612,7 +615,20 @@ mod windows {
                     ..std::mem::zeroed()
                 },
             );
-            AppendMenuW(menu, MF_STRING, OPEN, wide(tr("Open Yapfast")).as_ptr());
+            let russian = yapfast_core::i18n::language().code() == "ru";
+            if let Some(bytes) = yapfast_core::lite::private_bytes_in_ram() {
+                let mib = bytes as f64 / 1048576.0;
+                let unit = if russian { "МиБ" } else { "MiB" };
+                let text = wide(&format!("Yapfast Lite     {mib:.1} {unit}"));
+                AppendMenuW(menu, MF_STRING | MF_GRAYED, 0, text.as_ptr());
+                AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
+            }
+            AppendMenuW(
+                menu,
+                MF_STRING,
+                OPEN,
+                wide(&format!("{} Lite", tr("Open Yapfast"))).as_ptr(),
+            );
             if call {
                 AppendMenuW(menu, MF_STRING, DISCONNECT, wide(tr("Disconnect")).as_ptr());
             }
@@ -620,14 +636,19 @@ mod windows {
             AppendMenuW(
                 menu,
                 MF_STRING,
-                CHECK_FOR_UPDATES,
-                wide(tr("Check for updates")).as_ptr(),
+                TEST_NOTIFICATION,
+                wide(if russian {
+                    "Проверить уведомления"
+                } else {
+                    "Test notification"
+                })
+                .as_ptr(),
             );
             AppendMenuW(
                 menu,
                 MF_STRING,
                 RESTART,
-                wide(tr("Restart Yapfast")).as_ptr(),
+                wide(&format!("{} Lite", tr("Restart Yapfast"))).as_ptr(),
             );
             AppendMenuW(menu, MF_SEPARATOR, 0, std::ptr::null());
             AppendMenuW(menu, MF_STRING, QUIT, wide(tr("Quit")).as_ptr());
@@ -652,7 +673,7 @@ mod windows {
         match picked {
             OPEN => choose(Choice::Open),
             DISCONNECT => choose(Choice::Disconnect),
-            CHECK_FOR_UPDATES => choose(Choice::CheckForUpdates),
+            TEST_NOTIFICATION => choose(Choice::TestNotification),
             RESTART => choose(Choice::Restart),
             QUIT => choose(Choice::Quit),
             _ => {}

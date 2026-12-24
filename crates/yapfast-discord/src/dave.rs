@@ -729,9 +729,7 @@ mod tests {
     /// server announces that commit before the welcome reaches Yapfast. Yapfast
     /// must wait for the welcome rather than refuse the commit and start
     /// over, then hear and be heard.
-    #[test]
-    fn waits_for_its_welcome_past_a_commit() {
-        use davey::DaveSession;
+    fn connected_voice_pair() -> (Dave, DaveSession, u64, u64) {
         let (friend, me, channel) = (10, 20, 77);
         let server = Server::new();
         let sender = serenity_voice_model::payload::DaveMlsExternalSender {
@@ -771,7 +769,12 @@ mod tests {
         );
         dave.handle(Event::from(DaveExecuteTransition { transition_id: 3 }));
         other.process_commit(&commit.commit).unwrap();
+        (dave, other, friend, me)
+    }
 
+    #[test]
+    fn waits_for_its_welcome_past_a_commit() {
+        let (mut dave, mut other, friend, me) = connected_voice_pair();
         let sealed = other.encrypt_opus(b"friend's voice").unwrap().into_owned();
         assert_eq!(
             dave.decrypt_opus(friend, &sealed).map(Cow::into_owned),
@@ -788,6 +791,43 @@ mod tests {
             other.decrypt(me, MediaType::AUDIO, &sealed).unwrap(),
             b"my voice"
         );
+    }
+
+    #[test]
+    fn lite_one_second_of_opus_audio_each_way_over_dave() {
+        use crate::opus::{Application, Decoder, Encoder};
+
+        // The loopback gateway fixture does not speak DAVE. Exercise the
+        // client's normal codec and DAVE APIs on two local test participants
+        // as well. Neither end opens an audio device or a network connection.
+        fn one_second(hz: f32, mut deliver: impl FnMut(&[u8]) -> Vec<u8>) {
+            let mut encoder = Encoder::new(1, Application::Voice, 64_000).unwrap();
+            let mut decoder = Decoder::new(2).unwrap();
+            let mut raw = [0_f32; 960];
+            let mut packet = [0_u8; 1500];
+            let mut stereo = [0_i16; 1920];
+            for frame in 0..50 {
+                for (index, sample) in raw.iter_mut().enumerate() {
+                    let t = (frame * 960 + index) as f32 / 48_000.0;
+                    *sample = 0.5 * (t * hz * std::f32::consts::TAU).sin();
+                }
+                let size = encoder.encode_float(&raw, &mut packet).unwrap();
+                let received = deliver(&packet[..size]);
+                assert_eq!(received, &packet[..size]);
+                assert_eq!(decoder.decode(&received, &mut stereo, false).unwrap(), 960);
+                assert!(stereo.iter().any(|s| s.unsigned_abs() > 512));
+            }
+        }
+
+        let (mut dave, mut other, friend, me) = connected_voice_pair();
+        one_second(440.0, |packet| {
+            let sent = dave.encrypt_opus(packet).unwrap();
+            other.decrypt(me, MediaType::AUDIO, &sent).unwrap().to_vec()
+        });
+        one_second(660.0, |packet| {
+            let sent = other.encrypt_opus(packet).unwrap();
+            dave.decrypt_opus(friend, &sent).unwrap().into_owned()
+        });
     }
 
     #[test]

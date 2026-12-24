@@ -36,6 +36,12 @@ impl App {
         if !crate::signin::workspace(self) {
             return self.frame_layers(crate::signin::view(self.ctx()));
         }
+        if tracing::enabled!(tracing::Level::DEBUG)
+            && self.client.state().room_ready
+            && !self.client.state().messages.is_empty()
+        {
+            yapfast_core::startup::chat_view();
+        }
         // The window's own background is the theme's chat (`window_style`).
         // The rail and the sidebar on the rail's ground, the account's card
         // across the foot of both.

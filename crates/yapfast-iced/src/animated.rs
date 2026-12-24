@@ -31,13 +31,13 @@ use crate::{
 };
 
 /// The most memory one moving picture's cached frames may take, at the
-/// window's pixels: 16 MiB.
-const MAX_FRAME_CACHE_BYTES: usize = 16 * 1024 * 1024;
+/// window's pixels: 2 MiB.
+const MAX_FRAME_CACHE_BYTES: usize = 2 * 1024 * 1024;
 
 /// The most memory the cached frames of every moving picture playing may
-/// take together, in every window and picker: 32 MiB. One that doesn't fit
+/// take together, in every window and picker: 6 MiB. One that doesn't fit
 /// in what is left decodes each frame as it falls due.
-const SHARED_FRAME_CACHE_BYTES: usize = 32 * 1024 * 1024;
+const SHARED_FRAME_CACHE_BYTES: usize = 6 * 1024 * 1024;
 
 /// Bytes of [`SHARED_FRAME_CACHE_BYTES`] held by players' caches.
 #[cfg(not(test))]
@@ -64,6 +64,9 @@ struct Reserved {
 impl Reserved {
     /// `bytes` of the shared frame cache, when that many are left.
     fn take(bytes: usize) -> Option<Self> {
+        if !cfg!(test) && yapfast_core::lite::is_tight() {
+            return None;
+        }
         Self::take_from(frame_cache_held(), bytes, SHARED_FRAME_CACHE_BYTES)
     }
 

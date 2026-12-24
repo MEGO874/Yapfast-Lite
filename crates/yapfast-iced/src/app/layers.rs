@@ -780,8 +780,6 @@ impl App {
             | Layer::LinkDialog
             | Layer::ServerDialog
             | Layer::PersonDialog => Task::none(),
-            #[cfg(not(feature = "plugins"))]
-            Layer::PluginConsent | Layer::PluginDialog => Task::none(),
         }
     }
 }

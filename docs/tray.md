@@ -144,12 +144,10 @@ close as their own button closes them, with the microphone meters and the
 camera test that Voice settings run; an open menu, the picker and a card go;
 the call's popup goes with the microphone its level reads, and the call's
 cameras make no frames until the window is back. Half a second later
-Yapfast gives freed memory back (`release_memory` in `src/desktop.rs`):
-`malloc_trim` on Linux; on Windows `HeapCompact` on the process heap, which
-Rust allocates from, and `SetProcessWorkingSetSize(-1, -1)`, which empties
-the working set. Task Manager's Memory column is the private working set,
-which the window's pages would otherwise stay in; they come back from the
-standby list if touched.
+Yapfast gives freed memory back with `release_memory` in `src/desktop.rs`.
+The Lite build uses `malloc_trim` on Linux and `HeapCompact` on the process
+heap on Windows. Windows manages the working set normally while the app
+stays connected.
 
 Closing to the tray also drops the shared cache of decoded Discord
 previews and dismisses an open profile card. After three seconds minimized,

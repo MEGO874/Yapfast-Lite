@@ -114,6 +114,31 @@ fn closed_channels_keep_metadata_without_pinning_previews() {
 }
 
 #[test]
+fn lite_tray_releases_offscreen_avatars_before_the_threshold() {
+    let mut app = connected();
+    app.state.discord_linked = true;
+    app.apply(Event::Timeline {
+        room: "dm".into(),
+        messages: timeline(vec![ChatMessage {
+            avatar: Some("visible.png".into()),
+            ..message("e:$example", false)
+        }]),
+    });
+    for url in ["visible.png", "spare.png"] {
+        app.requested_pictures.insert(url.to_owned());
+        app.apply(Event::Picture {
+            url: url.to_owned(),
+            picture: Arc::new(Picture::default()),
+        });
+    }
+    assert_eq!(app.state.pictures.len(), 2);
+    app.dispatch(Action::ReleasePreviews);
+    assert!(app.state.pictures.contains_key("visible.png"));
+    assert!(!app.state.pictures.contains_key("spare.png"));
+    assert!(!app.requested_pictures.contains("spare.png"));
+}
+
+#[test]
 fn pictures_off_screen_go_once_many_have_arrived() {
     let mut app = connected();
     app.apply(Event::Timeline {
@@ -461,7 +486,9 @@ fn avatars_stay_only_near_the_rows_on_screen() {
         items: (280..290).map(|index| format!("e:${index}")).collect(),
         at_end: false,
     });
-    for index in 0..=KEPT_PICTURES {
+    // Load the visible area first. The Lite cache is smaller than this
+    // timeline, so populating it from row zero misses every visible row.
+    for index in (235..300).chain(0..235).take(KEPT_PICTURES + 1) {
         app.requested_pictures.insert(format!("{index}.png"));
         app.apply(Event::Picture {
             url: format!("{index}.png"),
@@ -470,9 +497,10 @@ fn avatars_stay_only_near_the_rows_on_screen() {
     }
     let kept = |index: usize| app.state.pictures.contains_key(&format!("{index}.png"));
     assert!(kept(280) && kept(289), "those on screen stay");
-    assert!(kept(250) && kept(299), "as do those a short scroll away");
-    assert!(!kept(249) && !kept(0), "the rest of the timeline's go");
-    assert_eq!(app.state.pictures.len(), 50);
+    assert!(kept(265) && kept(299), "as do those a short scroll away");
+    assert!(!kept(264) && !kept(0), "the rest of the timeline's go");
+    assert_eq!(app.state.pictures.len(), 35);
+    assert!((265..300).all(kept));
 }
 
 #[test]

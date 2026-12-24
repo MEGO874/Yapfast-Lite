@@ -3553,19 +3553,16 @@ struct Shown {
     member_rows: Option<Arc<MemberRows>>,
 }
 
-/// Discord channels whose last view is kept, as many as the Discord side
-/// keeps loaded.
-const SHOWN: usize = discord::KEPT_CHANNELS;
 /// DM pictures downloaded for the list. An account can have hundreds of
 /// DMs, and the ones further down keep their initials.
-const LISTED_PICTURES: usize = 150;
+const LISTED_PICTURES: usize = 80;
 /// Server icons and avatars kept beyond those on screen. One is 64 KB
 /// decoded, and the window keeps a copy of each it shows. The rail, the DMs
 /// listed, a member list and a timeline show a few hundred at most.
-const KEPT_PICTURES: usize = 400;
+const KEPT_PICTURES: usize = 180;
 /// Timeline rows either side of those on screen whose avatars stay when
 /// pictures go.
-const PICTURED_AROUND: usize = 30;
+const PICTURED_AROUND: usize = 15;
 
 /// Where the messages on screen are in `timeline`: from the first to the
 /// last of `visible`, the items the timeline said show; none before it said,
@@ -4426,7 +4423,7 @@ impl Application {
     /// Keeps a picture that arrived, and once more than [`KEPT_PICTURES`]
     /// have, forgets those off screen, which are asked for again when they
     /// show. So that pictures on screen don't make it go through them each
-    /// time one arrives, it waits for twice as many as it kept last. Custom
+    /// time one arrives, it waits for 50% more than it kept last. Custom
     /// emoji stay: the emoji picker asks for hundreds at once, and they're
     /// small. They don't count towards when the others go, or the emoji of a
     /// few servers would let thousands of avatars pile up.
@@ -4444,9 +4441,18 @@ impl Application {
         }
         self.state.picture_changes += 1;
         let others = self.state.pictures.len() - self.emoji_pictures;
-        if others <= KEPT_PICTURES.max(2 * self.pictures_kept) {
+        let budget = if crate::lite::is_tight() {
+            80
+        } else {
+            KEPT_PICTURES
+        };
+        if others <= budget.max(self.pictures_kept + self.pictures_kept / 2) {
             return;
         }
+        self.prune_pictures();
+    }
+
+    fn prune_pictures(&mut self) {
         let aside = self
             .state
             .aside
@@ -4874,6 +4880,9 @@ impl Application {
             Action::ReleasePictures(urls) => self.release_pictures(urls),
             Action::ReleasePreviews => {
                 if self.state.discord_linked {
+                    self.shown.drain(..self.shown.len().saturating_sub(2));
+                    self.prune_pictures();
+                    self.state.picture_changes += 1;
                     vec![Effect::Backend(Command::Discord(
                         DiscordCommand::ReleasePreviews,
                     ))]
@@ -7250,9 +7259,8 @@ impl Application {
             members: self.state.members.clone(),
             member_rows: self.state.member_rows.clone(),
         });
-        if self.shown.len() > SHOWN {
-            self.shown.remove(0);
-        }
+        let older = self.shown.len().saturating_sub(discord::recent_limit());
+        self.shown.drain(..older);
     }
 
     /// Each server's last selected channel, by server ID, for an adapter to keep

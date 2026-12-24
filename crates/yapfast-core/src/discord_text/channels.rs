@@ -12,12 +12,12 @@ pub(super) struct PreviewCache {
     last_use: Option<Instant>,
 }
 
-pub(super) const PREVIEW_CACHE_BYTES: usize = 8 * 1024 * 1024;
-// A quick reverse scroll gets the whole cache. After two minutes with no
-// preview traffic keep the most recent 2 MiB of spare pictures as well as
+pub(super) const PREVIEW_CACHE_BYTES: usize = 3 * 1024 * 1024;
+// A quick reverse scroll gets the whole cache. After 30 seconds with no
+// preview traffic keep the most recent 512 KiB of spare pictures as well as
 // everything still in use.
-const PREVIEW_IDLE: Duration = Duration::from_secs(120);
-const IDLE_SPARES: usize = 2 * 1024 * 1024;
+const PREVIEW_IDLE: Duration = Duration::from_secs(30);
+const IDLE_SPARES: usize = 512 * 1024;
 pub(super) type SharedPreviews = Arc<Mutex<PreviewCache>>;
 
 impl PreviewCache {
@@ -31,6 +31,9 @@ impl PreviewCache {
     }
 
     pub(super) fn insert(&mut self, url: String, picture: Arc<Picture>) {
+        if crate::lite::is_tight() {
+            return;
+        }
         if let Some(index) = self.pictures.iter().position(|(key, _)| key == &url) {
             self.bytes -= self.pictures.remove(index).unwrap().1.rgba.len();
         }
@@ -190,10 +193,14 @@ impl Channels {
         if let Some(mut channel) = channel {
             channel.shelve();
             self.recent.push(channel);
-            if self.recent.len() > KEPT_CHANNELS {
-                let mut gone = self.recent.remove(0);
-                save(gone.take_changes());
-            }
+            self.trim_recent(discord::recent_limit());
+        }
+    }
+
+    pub(super) fn trim_recent(&mut self, limit: usize) {
+        while self.recent.len() > limit {
+            let mut gone = self.recent.remove(0);
+            save(gone.take_changes());
         }
     }
 
@@ -223,6 +230,10 @@ impl Channels {
 
     /// Puts the newest messages of the channels that changed on disk.
     pub(super) fn save(&mut self) {
+        if crate::lite::is_tight() {
+            self.trim_recent(discord::recent_limit());
+            self.release_previews();
+        }
         let displayed = self
             .open
             .iter()

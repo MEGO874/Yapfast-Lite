@@ -23,6 +23,8 @@ pub enum TrayChoice {
     Open,
     Disconnect,
     CheckForUpdates,
+    #[cfg(windows)]
+    TestNotification,
     Restart,
     Quit,
     /// A tray came or went, which decides what closing the window does.

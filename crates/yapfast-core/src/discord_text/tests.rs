@@ -90,6 +90,70 @@ fn answers_discord_commands_while_discord_is_away() {
 }
 
 #[test]
+fn queued_messages_stop_at_notifications_and_keep_their_order() {
+    let (tx, mut rx) = broadcast::channel(8);
+    let mut open = OpenChannel::new("discord:10:11").unwrap();
+    open.loaded(Load::Latest, shown(vec![message("1", None)]));
+    tx.send(Live::Created(message("3", None))).unwrap();
+    tx.send(Live::Notify {
+        guild: None,
+        message: message("3", None),
+    })
+    .unwrap();
+    tx.send(Live::Created(message("4", None))).unwrap();
+    let next = commands::drain_posts(
+        Ok(Live::Created(message("2", None))),
+        Some(&mut rx),
+        |post| assert!(open.live(&post.unwrap())),
+    );
+    assert!(matches!(next, Some(Ok(Live::Notify { message, .. })) if message.id == "3"));
+    assert_eq!(
+        open.shown.messages.keys().copied().collect::<Vec<_>>(),
+        [1, 2, 3]
+    );
+    assert!(matches!(rx.try_recv(), Ok(Live::Created(m)) if m.id == "4"));
+}
+
+#[test]
+fn a_flood_yields_and_a_gap_still_forces_a_refresh() {
+    let (tx, mut rx) = broadcast::channel(64);
+    for n in 2..=40 {
+        tx.send(Live::Created(message(&n.to_string(), None)))
+            .unwrap();
+    }
+    let mut received = Vec::new();
+    let next = commands::drain_posts(
+        Ok(Live::Created(message("1", None))),
+        Some(&mut rx),
+        |post| {
+            let Ok(Live::Created(m)) = post else {
+                panic!("expected a post")
+            };
+            received.push(m.id);
+        },
+    );
+    assert!(next.is_none());
+    assert_eq!(
+        received,
+        (1..=32).map(|i| i.to_string()).collect::<Vec<_>>()
+    );
+    assert!(matches!(rx.try_recv(), Ok(Live::Created(m)) if m.id == "33"));
+
+    let (tx, mut rx) = broadcast::channel(1);
+    tx.send(Live::Names).unwrap();
+    tx.send(Live::Created(message("43", None))).unwrap();
+    let mut applied = 0;
+    let gap = commands::drain_posts(
+        Ok(Live::Created(message("41", None))),
+        Some(&mut rx),
+        |_| applied += 1,
+    );
+    assert_eq!(applied, 1);
+    assert!(matches!(gap, Some(Err(RecvError::Lagged(1)))));
+    assert!(matches!(rx.try_recv(), Ok(Live::Created(m)) if m.id == "43"));
+}
+
+#[test]
 fn live_events_echoes_and_failed_sends() {
     let mut open = OpenChannel::new("discord:10:11").unwrap();
     open.loaded(
@@ -796,15 +860,24 @@ fn closed_channels_follow_live_events_and_open_again() {
     assert_eq!(ids(&again), [3, 5, 7]);
     assert!(again.loaded);
     assert!(channels.reopen("discord:10:11").is_none(), "taken out");
-    for channel in 0..=KEPT_CHANNELS as u64 {
+    let limit = discord::KEPT_CHANNELS;
+    for channel in 0..=limit as u64 {
         channels.open = OpenChannel::new(&format!("discord:10:{channel}"));
         channels.close();
     }
-    assert_eq!(channels.recent.len(), KEPT_CHANNELS);
+    assert_eq!(channels.recent.len(), limit);
     assert!(
         channels.get_mut("discord:10:0").is_none(),
         "the oldest went"
     );
+    channels.open = OpenChannel::new("discord:10:100");
+    channels.aside = OpenChannel::new("discord:10:101");
+    channels.trim_recent(2);
+    assert_eq!(channels.recent.len(), 2);
+    assert_eq!(channels.recent[0].room, format!("discord:10:{}", limit - 1));
+    assert_eq!(channels.recent[1].room, format!("discord:10:{limit}"));
+    assert_eq!(channels.open.as_ref().unwrap().room, "discord:10:100");
+    assert_eq!(channels.aside.as_ref().unwrap().room, "discord:10:101");
 }
 
 #[test]
