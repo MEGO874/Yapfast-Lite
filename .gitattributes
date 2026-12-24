@@ -5,3 +5,7 @@ assets/themes/** text=auto eol=lf
 
 # This signed test fixture must retain its exact bytes on Windows too.
 src/update/testdata/sums.txt -text
+
+# Windows launchers and build scripts also work in checkouts with autocrlf disabled.
+*.cmd text eol=crlf
+docs/lite/runs.csv text eol=lf

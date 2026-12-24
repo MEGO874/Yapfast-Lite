@@ -52,7 +52,7 @@ files fails that run. Apply Rust formatting with `cargo fmt --all` in the dev sh
 
 ## CI
 
-[CI](../.github/workflows/ci.yml) runs prek on every file, including rustfmt,
+[CI](../.github/upstream/workflows/ci.yml) runs prek on every file, including rustfmt,
 the dependency checks (cargo-audit and cargo-machete), strict Clippy and the
 workspace tests on Linux in parallel. Prefer focused checks while working.
 Run both dependency checks locally for dependency changes as described in

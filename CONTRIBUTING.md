@@ -67,7 +67,7 @@ flows from the window to `application/`.
 
 On Linux, `nix develop path:./nix` gives you the pinned toolchain and
 libraries; run the Cargo commands below inside that shell. Nix is optional:
-without it, [Without Nix](README.md#without-nix) lists what Linux needs. On
+without it, [Without Nix](README.upstream.md#without-nix) lists what Linux needs. On
 Windows, use Cargo directly in PowerShell with the native prerequisites in
 [Building](docs/building.md#windows); Nix is not required.
 Build with the `fast` profile, and format before you check:
@@ -195,7 +195,7 @@ quality, default to the cheaper setting and put the heavier one behind a switch.
 
 ## Pull requests
 
-[CI](.github/workflows/ci.yml) checks documentation links and plugin fixture
+[CI](.github/upstream/workflows/ci.yml) checks documentation links and plugin fixture
 hashes on every pull request and push to `main`. Changes confined to docs,
 Markdown or the listed media types skip the build when the base commit is
 available. Starting CI manually runs all jobs.

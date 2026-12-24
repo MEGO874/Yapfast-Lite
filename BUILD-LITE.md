@@ -1,6 +1,6 @@
 # Yapfast Lite для Windows x64
 
-Это изменённая сборка [Yapfast 0.5.1](https://github.com/yapfast/yapfast/tree/7ed065263899a044936450da1fbd599f001e0032) под GPL-3.0-or-later. Изменения внесены 24 декабря 2026 г. по местному времени. Документация в README.md описывает исходный проект. Для Lite используйте эту инструкцию.
+Это изменённая сборка [Yapfast 0.5.1](https://github.com/yapfast/yapfast/tree/7ed065263899a044936450da1fbd599f001e0032) под GPL-3.0-or-later. Изменения внесены 24 декабря 2026 г. по местному времени. Англоязычное описание Lite находится в [README.md](README.md), описание исходного проекта — в [README.upstream.md](README.upstream.md).
 
 ## Что изменено
 

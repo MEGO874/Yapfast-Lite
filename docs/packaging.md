@@ -147,7 +147,7 @@ In that directory run `sha256sum -- * > SHA256SUMS.txt`, then sign it
 ## Nightly releases
 
 Releases are built locally, but a nightly of `main` builds on GitHub: Actions,
-Nightly, Run workflow. `.github/workflows/nightly.yml` names it after the next
+Nightly, Run workflow. `.github/upstream/workflows/nightly.yml` names it after the next
 minor version, the day (UTC) and the workflow's run number, such as
 `v0.2.0-nightly.20261020.5`, and titles it as the stable releases are, with the
 commit: `Yapfast 0.2.0-nightly.20261020.5 (396abe2)`. The run number puts two
@@ -173,7 +173,7 @@ files, the Arch package, both Windows ZIPs, the installer, the source snapshot,
 releases](#signing-releases)) as a prerelease on that commit. The release's
 notes list the commits since the previous nightly, or the latest release, each
 with its author's GitHub account: features and fixes by their Conventional
-Commit type, the rest folded away (`.github/nightly-notes.jq`). Every nightly
+Commit type, the rest folded away (`.github/upstream/nightly-notes.jq`). Every nightly
 stays on the releases page. A prerelease is never
 `latest`, so the AppImage's update information leaves stable installs on stable
 releases, and takes a nightly AppImage to the latest stable release, not the

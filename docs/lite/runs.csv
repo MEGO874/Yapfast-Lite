@@ -1,0 +1,17 @@
+run,binary,scenario,size,window,voice_filter,window_ms,first_chat_ms,idle_median_MiB,tray_median_MiB,dm_voice_median_MiB,guild_voice_median_MiB,guild_voice_tray_median_MiB,soak_median_MiB,sampled_peak_private_MiB,peak_total_working_set_MiB,checks_passed
+1,portable,desktop,normal,1120x760,,110,223,21.37,14.54,,,,,29.523,74.344,9
+2,portable,desktop,normal,1120x760,,115,235,21.68,14.93,,,,,30.172,75.746,9
+3,portable,desktop,normal,1120x760,,140,275,21.65,15.07,,,,,29.766,75.324,9
+4,portable,desktop,normal,1120x760,,137,274,21.34,14.69,,,,,30.891,76.461,9
+5,portable,desktop,normal,1120x760,,112,229,21.13,14.61,,,,,29.859,75.434,9
+6,portable,desktop,large,1920x1080,,82,237,33.57,,,,,,51.164,98.168,7
+7,portable,desktop,large,1920x1080,,104,249,32.21,,,,,,51.004,98.305,7
+8,portable,desktop,large,1920x1080,,108,281,31.82,,,,,,63.793,108.801,7
+9,portable,login,small,1120x760,,104,,7.76,,,,,,7.855,38.074,4
+10,portable,demo,small,1120x760,,109,140,8.57,,,,,,8.641,43.125,4
+11,portable,burst,large,1920x1080,,210,453,33.16,,,,,,62.492,107.613,9
+12,portable,burst,large,1920x1080,,83,251,33.72,,,,,,65.031,109.949,9
+13,portable,burst,large,1920x1080,,110,304,33.15,,,,,,63.453,108.359,9
+14,fixture,calls,normal,1120x760,rnnoise,135,322,,16.04,25.52,24.78,19.15,,32.441,83.977,19
+15,fixture,calls,normal,1120x760,deepfilternet,149,429,,16.18,36.39,37.71,30.62,,50.27,114.617,20
+16,fixture,load,large,1440x900,rnnoise,157,461,,28.46,39.69,40.98,32.5,32.29,62.793,108.453,27

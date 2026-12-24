@@ -5,7 +5,7 @@
 On Windows, build, run and test directly with Cargo in PowerShell; see
 [Windows](#windows) for prerequisites. On Linux, Nix brings the pinned
 toolchain and libraries for development, building and testing
-([without Nix](../README.md#without-nix) works too). The Nix shells cover
+([without Nix](../README.upstream.md#without-nix) works too). The Nix shells cover
 development and cross-builds:
 
 - `nix develop path:./nix` is the x86_64 and aarch64 Linux development shell.

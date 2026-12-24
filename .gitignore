@@ -23,3 +23,11 @@ target/
 /experiments/
 /inspirations/
 /result
+
+# Local Windows packages, native executables and isolated test profiles
+/dist/
+/YapfastLite.exe
+/YapfastLite-fixture.exe
+/bench-*/
+/.env
+/.env.local
